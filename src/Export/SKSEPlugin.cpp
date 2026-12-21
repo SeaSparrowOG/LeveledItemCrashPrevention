@@ -1,6 +1,6 @@
 #include "Hooks/Hooks.h"
 #include "LeveledListUtils/LeveledListUtils.h"
-#include "Settings/INI/INISettings.h"
+#include "Settings/Settings.hpp"
 
 static void MessageEventCallback(SKSE::MessagingInterface::Message* a_msg)
 {
@@ -8,10 +8,6 @@ static void MessageEventCallback(SKSE::MessagingInterface::Message* a_msg)
 	{
 	case SKSE::MessagingInterface::kDataLoaded:
 		logger::INFO("Finished startup! Enjoy your game!"sv);
-		[[fallthrough]];
-	case SKSE::MessagingInterface::kNewGame:
-	case SKSE::MessagingInterface::kPostLoadGame:
-		LeveledListUtils::AuditLeveledLists();
 		break;
 	default:
 		break;
@@ -82,7 +78,7 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface * a_skse)
 
 	logger::INFO("Performing startup tasks..."sv);
 
-	if (!Settings::INI::Read()) {
+	if (!Settings::Initialize()) {
 		REX::FAIL("Failed to load INI settings. Check the log (Documents/My Games/Skyrim Special Edition/ContainerDistributionFramework.log) for more information."sv);
 	}
 	SECTION_SEPARATOR;

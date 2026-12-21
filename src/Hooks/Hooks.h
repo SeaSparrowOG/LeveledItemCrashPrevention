@@ -1,7 +1,7 @@
 #pragma once
 
 #include "LeveledListUtils/LeveledListUtils.h"
-#include "Settings/INI/INISettings.h"
+#include "Settings/Settings.hpp"
 
 #undef AddForm
 
@@ -18,13 +18,8 @@ namespace Hooks {
                 "\nCheck Documents / My Games / Skyrim Special Edition / SKSE / LeveledListCrashPrevention.log"\
                 " for more information.\nDo not ignore this error.";
 
-            static bool warn = Settings::INI::GetSetting<bool>(
-                Settings::INI::GENERAL_IN_GAME_WARNINGS.data()
-            ).value_or(false);
-
-            static bool dynamicGuardOn = Settings::INI::GetSetting<bool>(
-                Settings::INI::GENERAL_DYNAMIC_SANITIZATION.data()
-            ).value_or(false);
+            static bool warn = Settings::General::warn.GetValue();
+            static bool dynamicGuardOn = Settings::General::dynamic_guard.GetValue();
 
             if (leveledList->numEntries >= 255) {
                 const auto targetEDID = LeveledListUtils::GetListEDID(listAsBound->GetFormID());

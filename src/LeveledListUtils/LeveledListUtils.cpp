@@ -1,6 +1,6 @@
 #include "LeveledListUtils.h"
 
-#include "Settings/INI/INISettings.h"
+#include "Settings/Settings.hpp"
 
 #include <ClibUtil/editorID.hpp>
 
@@ -107,24 +107,5 @@ namespace LeveledListUtils
 		}
 
 		return CanReachList(addList, parentList);
-	}
-
-	void AuditLeveledLists() {
-		static bool doAudit = Settings::INI::GetSetting<bool>(
-			Settings::INI::GENERAL_STATIC_CIRCULAR_DETECTION.data()
-		).value_or(false);
-
-		if (!doAudit) {
-			return;
-		}
-
-		auto then = std::chrono::steady_clock::now();
-		Audit<RE::TESLevItem>();
-		Audit<RE::TESLevSpell>();
-		Audit<RE::TESLevCharacter>();
-		auto elapsed = std::chrono::steady_clock::now() - then;
-		auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
-		logger::INFO("-----------------------------------------------"sv);
-		logger::INFO("Finished in {}ms."sv, milliseconds);
 	}
 }

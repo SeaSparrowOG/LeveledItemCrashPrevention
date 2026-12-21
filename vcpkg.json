@@ -7,7 +7,12 @@
     "dependencies": [
     "boost-stl-interfaces",
     "clib-util",
-    "commonlib-shared",
+    {
+      "name": "commonlib-shared",
+      "features": [
+        "ini"
+      ]
+    },
     "fmt",
     "rsm-binary-io",
     "spdlog",
