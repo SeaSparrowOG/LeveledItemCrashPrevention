@@ -3,131 +3,74 @@
 #include "Common/FormUtils.hpp"
 #include "RE/Offset.hpp"
 #include "Settings/Settings.hpp"
+#include "Validation/Validation.hpp"
 
 namespace {
-
-    template <typename T, typename U>
-    concept fundamentally_same = std::is_same_v<
-        std::remove_cvref_t<T>,
-        std::remove_cvref_t<U>
-    >;
-
-    template <typename T>
-    concept is_leveled_list = fundamentally_same<T, RE::TESLevSpell> ||
-        fundamentally_same<T, RE::TESLevCharacter> ||
-        fundamentally_same<T, RE::TESLevItem>;
-
-    template <typename T> requires is_leveled_list<T>
-    [[nodiscard]] inline bool leveled_list_has_room(const T* ll) noexcept {
-        assert(ll);
-        return ll->entries.size() < 255u;
-    }
-
-    template <typename T> requires is_leveled_list<T>
-    [[nodiscard]] inline bool can_reach(const T* from, const T* to) {
-        assert(from && to);
-
-        if (from == to) {
-            return true;
-        }
-
-        std::stack<const T*> remaining{};
-        std::unordered_set<const T*> seen{};
-        
-        remaining.push(from);
-        while (!remaining.empty()) {
-            const auto* top = remaining.top();
-            remaining.pop();
-            const auto& entries = top->entries;
-            if (entries.empty()) {
-                continue;
-            }
-
-            for (const auto& entry : entries) {
-                const auto* form = entry.form;
-                const auto* formAsLL = form ? skyrim_cast<const T*>(form) : nullptr;
-
-                if (formAsLL == to) {
-                    return true;
-                }
-
-                if (formAsLL && seen.insert(formAsLL).second) {
-                    remaining.push(formAsLL);
-                }
-            }
-        }
-        return false;
-    }
-
-    template <typename T> requires is_leveled_list<T>
-    inline bool legal_addition(const T* ll, const RE::TESForm* form) {
-        static bool dynamicGuard = Settings::General::dynamic_guard.GetValue();
-        if (!dynamicGuard) [[unlikely]] {
-            return true;
-        }
-
-        assert(ll);
-        if (!form) {
-            return true; // every snippet that would add NONE seems to guard against none, but ease of mind.
-        }
-
-        const auto type = form->GetFormType();
-        if (type != T::FORMTYPE) {
-            return true;
-        }
-
-        const auto* other = skyrim_cast<const T*>(form);
-        if (!other) {
-            return true;
-        }
-
-        const auto& entries = other->entries;
-        if (entries.empty()) {
-            return true;
-        }
-
-        return !can_reach<T>(other, ll);
-    }
-
-    template <typename T> requires is_leveled_list<T>
-    [[nodiscard]] inline bool can_add(const T* ll, const RE::TESForm* form) {
-        constexpr const char* warning = "Leveled List Crash Prevented:"\
-            "\nCheck Documents/My Games/Skyrim Special Edition/SKSE/LeveledListCrashPrevention.log"\
-            " for more information.\nDo not ignore this error.";
-
+    template <typename T> requires Validation::is_leveled_list<T>
+    void log_circular(const RE::TESForm* form, const T* ll) {
         static bool warn = Settings::General::warn.GetValue();
 
-        if (!ll) {
-            return true;
+        const std::string targetList = FormUtils::get_form_name(skyrim_cast<const RE::TESForm*>(ll));
+        const std::string candidateForm = FormUtils::get_form_name(form);
+        REX::WARN("Prevented overflow:"sv);
+        REX::WARN("  - Attempted to add: {}"sv, candidateForm);
+        REX::WARN("  - To: {}"sv, targetList);
+
+        if (warn) {
+            std::string message = fmt::format("Leveled List Crash Fix:\n"\
+                "Prevent a crash. Check the log for more information.\n"\
+                "Attempted to add {} to {} while it had 255 entries."sv,
+                    candidateForm,
+                    targetList
+                );
+            RE::DebugMessageBox(message.data());
         }
+    }
+    
+    template <typename T> requires Validation::is_leveled_list<T>
+    void log_overflow(const RE::TESForm* form, const T* ll) {
+        static bool warn = Settings::General::warn.GetValue();
 
-        if (!leveled_list_has_room(ll)) {
-            const std::string targetList = FormUtils::get_form_name(skyrim_cast<const RE::TESForm*>(ll));
-            const std::string candidateForm = FormUtils::get_form_name(form);
-            REX::WARN("Prevented overflow:"sv);
-            REX::WARN("  - Attempted to add: {}"sv, candidateForm);
-            REX::WARN("  - To: {}"sv, targetList);
+        const std::string targetList = FormUtils::get_form_name(skyrim_cast<const RE::TESForm*>(ll));
+        const std::string candidateForm = FormUtils::get_form_name(form);
+        REX::WARN("Prevented circular list:"sv);
+        REX::WARN("  - Attempted to add: {}"sv, candidateForm);
+        REX::WARN("  - To: {}"sv, targetList);
 
-            if (warn) {
-                RE::DebugMessageBox(warning);
-            }
+        if (warn) {
+            std::string message = fmt::format(
+                "Leveled List Crash Fix:\n"\
+                "Prevent a circular leveled list. Check the log for more information.\n"\
+                "Attempted to add {} to {}."sv,
+                    candidateForm,
+                    targetList
+                );
+            RE::DebugMessageBox(message.data());
+        }
+    }
+
+    template <typename T> requires Validation::is_leveled_list<T>
+    [[nodiscard]]
+    inline bool can_add(const T* ll, const RE::TESForm* form) {
+        static bool dynamic_guard = Settings::General::dynamic_guard.GetValue();
+
+        const bool roomLeft = Validation::leveled_list_has_room<T>(ll);
+        if (!roomLeft) {
+            log_overflow(form, ll);
             return false;
         }
-        if (!legal_addition(ll, form)) {
-            const std::string targetList = FormUtils::get_form_name(skyrim_cast<const RE::TESForm*>(ll));
-            const std::string candidateForm = FormUtils::get_form_name(form);
-            REX::WARN("Prevented circular leveled list:"sv);
-            REX::WARN("  - Attempted to add: {}"sv, candidateForm);
-            REX::WARN("  - To: {}"sv, targetList);
 
-            if (warn) {
-                RE::DebugMessageBox(warning);
+        if (dynamic_guard) {
+            const bool circular = Validation::legal_addition<T>(ll, form);
+            if (circular) {
+                log_circular(form, ll);
+                return false;
             }
-            return false;
         }
         return true;
     }
 }
+
 namespace Hooks {
     bool LeveledItemPatch::Install() {
         REX::INFO("  - Installing Leveled Item patch..."sv);
@@ -148,7 +91,7 @@ namespace Hooks {
         unsigned long long count, 
         RE::TESForm* toAdd)
     {
-        if (!can_add(leveledList, toAdd)) {
+        if (leveledList && !can_add(leveledList, toAdd)) {
             return;
         }
         _addForm(leveledList, listAsBound, level, count, toAdd);
@@ -173,7 +116,7 @@ namespace Hooks {
         unsigned long long count, 
         RE::TESForm* toAdd)
     {
-        if (!can_add(leveledList, toAdd)) {
+        if (leveledList && !can_add(leveledList, toAdd)) {
             return;
         }
         _addForm(leveledList, listAsBound, level, count, toAdd);
@@ -198,7 +141,7 @@ namespace Hooks {
         unsigned long long count, 
         RE::TESForm* toAdd)
     {
-        if (!can_add(leveledList, toAdd)) {
+        if (leveledList && !can_add(leveledList, toAdd)) {
             return;
         }
         _addForm(leveledList, listAsBound, level, count, toAdd);

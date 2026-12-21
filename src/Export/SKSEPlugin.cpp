@@ -1,5 +1,6 @@
 #include "Hooks/Hooks.hpp"
 #include "Settings/Settings.hpp"
+#include "Validation/Validation.hpp"
 
 static void ReportAndFail(const std::string reason) {
     REX::FAIL(
@@ -68,12 +69,16 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse) {
 	}
 
 	SECTION_SEPARATOR;
+	if (!Settings::Initialize()) {
+		ReportAndFail("Failed to read INI settings");
+	}
+	SECTION_SEPARATOR;
 	if (!Hooks::Install()) {
 		ReportAndFail("Failed to install hooks");
 	}
 	SECTION_SEPARATOR;
-	if (!Settings::Initialize()) {
-		ReportAndFail("Failed to read INI settings");
+	if (!Validation::PrepareSerialization()) {
+		ReportAndFail("Failed to prepare serialization");
 	}
 
 	return true;
