@@ -7,14 +7,13 @@ static void MessageEventCallback(SKSE::MessagingInterface::Message* a_msg)
 	switch (a_msg->type)
 	{
 	case SKSE::MessagingInterface::kDataLoaded:
-		logger::INFO("Finished startup! Enjoy your game!"sv);
+		REX::INFO("Finished startup! Enjoy your game!"sv);
 		break;
 	default:
 		break;
 	}
 }
 
-#ifdef SKYRIM_AE
 extern "C" DLLEXPORT constinit auto SKSEPlugin_Version = []()
 	{
 		SKSE::PluginVersionData v{};
@@ -27,7 +26,6 @@ extern "C" DLLEXPORT constinit auto SKSEPlugin_Version = []()
 
 		return v;
 	}();
-#endif
 
 SKSE_PLUGIN_QUERY(const SKSE::QueryInterface* a_skse, SKSE::PluginInfo* a_info)
 {
@@ -36,7 +34,7 @@ SKSE_PLUGIN_QUERY(const SKSE::QueryInterface* a_skse, SKSE::PluginInfo* a_info)
 	a_info->version = Plugin::VERSION[0];
 
 	if (a_skse->IsEditor()) {
-		logger::CRITICAL("Loaded in editor, marking as incompatible"sv);
+		REX::CRITICAL("Loaded in editor, marking as incompatible"sv);
 		return false;
 	}
 
@@ -46,7 +44,7 @@ SKSE_PLUGIN_QUERY(const SKSE::QueryInterface* a_skse, SKSE::PluginInfo* a_info)
 #else
 	if (ver < SKSE::RUNTIME_1_5_39) {
 #endif
-		logger::CRITICAL(FMT_STRING("Unsupported runtime version {}"), ver.string());
+		REX::CRITICAL(FMT_STRING("Unsupported runtime version {}"), ver.string());
 		return false;
 	}
 
@@ -66,7 +64,7 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface * a_skse)
 	info.trampolineSize = allocSize;
 
 	SKSE::Init(a_skse, info);
-	logger::INFO("Author: SeaSparrow"sv);
+	REX::INFO("Author: SeaSparrow"sv);
 	SECTION_SEPARATOR;
 
 #ifdef SKYRIM_AE
@@ -76,7 +74,7 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface * a_skse)
 	}
 #endif
 
-	logger::INFO("Performing startup tasks..."sv);
+	REX::INFO("Performing startup tasks..."sv);
 
 	if (!Settings::Initialize()) {
 		REX::FAIL("Failed to load INI settings. Check the log (Documents/My Games/Skyrim Special Edition/ContainerDistributionFramework.log) for more information."sv);

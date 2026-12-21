@@ -24,7 +24,7 @@ namespace Hooks {
             if (leveledList->numEntries >= 255) {
                 const auto targetEDID = LeveledListUtils::GetListEDID(listAsBound->GetFormID());
                 const auto addEDID = LeveledListUtils::GetListEDID(toAdd->GetFormID());
-                logger::WARN("Prevent insertion of {} to {} because it would overflow."sv, addEDID, targetEDID);
+                REX::WARN("Prevent insertion of {} to {} because it would overflow."sv, addEDID, targetEDID);
 
                 if (warn) {
                     RE::DebugMessageBox(warning);
@@ -36,7 +36,7 @@ namespace Hooks {
             if (dynamicGuardOn && bound && LeveledListUtils::IsAddIllegal(listAsBound, bound)) {
                 const auto targetEDID = LeveledListUtils::GetListEDID(listAsBound->GetFormID());
                 const auto addEDID = LeveledListUtils::GetListEDID(toAdd->GetFormID());
-                logger::WARN("Prevent insertion of {} to {} because it would create a circular leveled list."sv, addEDID, targetEDID);
+                REX::WARN("Prevent insertion of {} to {} because it would create a circular leveled list."sv, addEDID, targetEDID);
 
                 if (warn) {
                     RE::DebugMessageBox(warning);
@@ -53,7 +53,7 @@ namespace Hooks {
         {
             REL::Relocation<std::uintptr_t> target{ id, offset };
             if (!(REL::Pattern<"E8">().match(target.address()))) {
-                logger::CRITICAL("    > Failed to match pattern at {}."sv, id.id());
+                REX::CRITICAL("    > Failed to match pattern at {}."sv, id.id());
                 return false;
             }
 
