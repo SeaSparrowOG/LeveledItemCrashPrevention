@@ -7,7 +7,7 @@
 
 namespace {
     template <typename T> requires Validation::is_leveled_list<T>
-    void log_circular(const RE::TESForm* form, const T* ll) {
+    void log_overflow(const RE::TESForm* form, const T* ll) {
         static bool warn = Settings::General::warn.GetValue();
 
         const std::string targetList = FormUtils::get_form_name(skyrim_cast<const RE::TESForm*>(ll));
@@ -28,7 +28,7 @@ namespace {
     }
     
     template <typename T> requires Validation::is_leveled_list<T>
-    void log_overflow(const RE::TESForm* form, const T* ll) {
+    void log_circular(const RE::TESForm* form, const T* ll) {
         static bool warn = Settings::General::warn.GetValue();
 
         const std::string targetList = FormUtils::get_form_name(skyrim_cast<const RE::TESForm*>(ll));
