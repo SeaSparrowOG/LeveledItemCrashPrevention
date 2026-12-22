@@ -1,31 +1,16 @@
 cmake_minimum_required(VERSION 3.24)
 
-option(FULL_RELEASE "Set by your preset, DO NOT edit. Applies Release rules." OFF)
-if(FULL_RELEASE AND CMAKE_CONFIGURATION_TYPES)
-    message(STATUS "FULL_RELEASE enabled; ensure Release configuration is used")
-endif()
 
 # -------- Project ----------
 project(
 	LeveledListCrashPrevention
-	VERSION 2.0.0
+	VERSION 2.1.0
 	LANGUAGES CXX
 )
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-get_filename_component(
-    Skyrim64Path
-    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Bethesda Softworks\\Skyrim Special Edition;installed path]"
-    ABSOLUTE
-)
-
-set(Skyrim64Path "${Skyrim64Path}" CACHE PATH "Skyrim SE install directory")
-
-if(NOT IS_DIRECTORY "${Skyrim64Path}")
-    message(WARNING "Skyrim SE install path not found; Papyrus scripts will not be compiled or archived.")
-endif()
-
+list(APPEND CMAKE_IGNORE_PATH "${PROJECT_BINARY_DIR}")
 list(APPEND CMAKE_MODULE_PATH
 	"${PROJECT_SOURCE_DIR}/tools/SKSE-CMakeModules/Modules"
 )
@@ -35,9 +20,19 @@ list(APPEND CMAKE_MODULE_PATH
 
 include(SKSEPlugin)
 set(SKSE_USE_XBYAK ON)
+find_path(CLIB_UTIL_INCLUDE_DIRS "ClibUtil/utils.hpp")
+
 add_compile_definitions(SKSE_SUPPORT_XBYAK)
 add_compile_definitions(SKYRIM_AE)
 add_compile_definitions(SKYRIM_SUPPORT_AE)
+
+set(SKSE_COMMONLIBSSE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/External/CommonLibSSE")
+set(SKSE_NO_INSTALL ON)
+
+if (GOG)
+	add_compile_definitions(SKYRIM_GOG)
+	set(SKSE_COMMONLIBSSE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/External/CommonLibSSE_1.6")
+endif()
 
 SKSEPlugin_Add(
 	${PROJECT_NAME}
@@ -49,19 +44,15 @@ SKSEPlugin_Add(
 		src/common/PCH.h
 )
 
-find_path(CLIB_UTIL_INCLUDE_DIRS "ClibUtil/utils.hpp")
+set_target_properties(CommonLibSSE PROPERTIES
+	FOLDER External
+)
+
 target_include_directories(
 	${PROJECT_NAME}
 	PRIVATE
 		${CLIB_UTIL_INCLUDE_DIRS}
 )
-
-set_target_properties(CommonLibSSE PROPERTIES
-	FOLDER External
-)
-
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
 
 if (MSVC)
 	target_compile_options(
@@ -77,11 +68,12 @@ if (MSVC)
 			
 			/wd4200                 # nonstandard extension used : zero-sized array in struct/union
 			/W4                     # More warnings 
+			/WX                     # Treat all warnings as errors
 			/external:anglebrackets # Ignore warnings for external resources.
 			/external:W0            # Same as above
 			
 			"$<$<CONFIG:DEBUG>:>"
-			"$<$<CONFIG:RELEASE>:/WX;/Zc:inline;/JMC-;/Ob3>"
+			"$<$<CONFIG:RELEASE>:/Zc:inline;/JMC-;/Ob3>"
 	)
 
 	target_link_options(
@@ -92,14 +84,15 @@ if (MSVC)
 	)
 endif ()
 
-set(DATA_DIR "${PROJECT_SOURCE_DIR}/Data")
-set(SKSE_DIR "${DATA_DIR}/SKSE")
-set(SKSE_PLUGINS_DIR "${SKSE_DIR}/Plugins")
-set(INI_PATH "${SKSE_PLUGINS_DIR}/${PROJECT_NAME}.ini")
+set(DATA_DIR "${PROJECT_SOURCE_DIR}/data")
+
+include(components.cmake)
 
 # ---- Post build ----
 if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
-	if (FULL_RELEASE)
+	if(GOG)
+		set(OUTPUT_FOLDER "$ENV{SKYRIM_MODS_FOLDER}/${PROJECT_NAME} - GOG")
+	elseif (FULL_RELEASE)
 		set(OUTPUT_FOLDER "$ENV{SKYRIM_MODS_FOLDER}/${PROJECT_NAME} - Full Release")
 	else()
 		set(OUTPUT_FOLDER "$ENV{SKYRIM_MODS_FOLDER}/${PROJECT_NAME} - Test")
@@ -107,34 +100,29 @@ if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
 endif()
 
 # ---- Automatically copy artifacts to MO2 ----
-if(DEFINED OUTPUT_FOLDER)
+if(DEFINED OUTPUT_FOLDER AND NOT SKIP_ARTIFACTS)
     set(DLL_FOLDER "${OUTPUT_FOLDER}/SKSE/Plugins")
 
-	set(POST_BUILD_COMMANDS
-		COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-			"$<TARGET_FILE:${PROJECT_NAME}>"
-			"${DLL_FOLDER}/$<TARGET_FILE_NAME:${PROJECT_NAME}>"
-		COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-			"$<$<BOOL:$<TARGET_PDB_FILE:${PROJECT_NAME}>>:$<TARGET_PDB_FILE:${PROJECT_NAME}>>"
-			"${DLL_FOLDER}/$<TARGET_PDB_FILE_NAME:${PROJECT_NAME}>"
+    add_custom_command(
+        TARGET "${PROJECT_NAME}"
+        POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${PROJECT_NAME}>" "${DLL_FOLDER}/$<TARGET_FILE_NAME:${PROJECT_NAME}>"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_PDB_FILE:${PROJECT_NAME}>" "${DLL_FOLDER}/$<TARGET_PDB_FILE_NAME:${PROJECT_NAME}>"
+
 		COMMAND "${CMAKE_COMMAND}"
-			-DSRC_DIR=${DATA_DIR}
-			-DDST_DIR=${OUTPUT_FOLDER}
-			-DPROJECT_NAME=${PROJECT_NAME}
+			-DSRC_DIR="${PROJECT_SOURCE_DIR}/Data"
+			-DDST_DIR="${OUTPUT_FOLDER}"
+			-DPROJECT_NAME="${PROJECT_NAME}"
 			-P "${PROJECT_SOURCE_DIR}/CMake/Scripts/CMake-Copy-Artifacts.cmake"
-	)
-
-	message(STATUS "==== Build Configuration ====")
-	message(STATUS "FULL_RELEASE      = ${FULL_RELEASE}")
-	message(STATUS "OUTPUT_FOLDER     = ${OUTPUT_FOLDER}")
-	message(STATUS "=============================")
-
-	add_custom_command(
-		TARGET "${PROJECT_NAME}"
-		POST_BUILD
-		${POST_BUILD_COMMANDS}
-		VERBATIM
-	)
-else()
-	message(STATUS "Output folder environment variable not set, build files will not be automatically deployed to MO2.")
+    )
 endif()
+
+# ---- Github Release Stuff ----
+install(
+	FILES
+		"$<TARGET_FILE:${PROJECT_NAME}>"
+		"$<TARGET_PDB_FILE:${PROJECT_NAME}>"
+		"${DATA_DIR}/SKSE/Plugins/${PROJECT_NAME}.ini"
+	DESTINATION "SKSE/Plugins"
+	COMPONENT components
+)
