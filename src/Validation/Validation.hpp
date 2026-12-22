@@ -11,7 +11,8 @@ namespace Validation
     template <typename T>
     concept is_leveled_list = fundamentally_same<T, RE::TESLevSpell> ||
         fundamentally_same<T, RE::TESLevCharacter> ||
-        fundamentally_same<T, RE::TESLevItem>;
+        fundamentally_same<T, RE::TESLevItem> ||
+        fundamentally_same<T, RE::TESLeveledList>;
 
     template <typename T> requires is_leveled_list<T>
     [[nodiscard]] 
@@ -25,11 +26,6 @@ namespace Validation
     static inline bool legal_addition(const T* ll, const RE::TESForm* form) {
         assert(ll);
         if (!form) {
-            return true;
-        }
-
-        const auto type = form->GetFormType();
-        if (type != T::FORMTYPE) {
             return true;
         }
 
