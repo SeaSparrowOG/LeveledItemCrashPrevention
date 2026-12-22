@@ -28,7 +28,7 @@ extern "C" DLLEXPORT constinit auto SKSEPlugin_Version = []()
 
 SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse) {
 	SKSE::InitInfo info;
-	info.log = false;
+	info.log = true;
 	info.hook = Hooks::plugin_hooks;
 	info.trampoline = Hooks::plugin_hooks;
 	info.trampolineSize = Hooks::ALLOC_SIZE;
