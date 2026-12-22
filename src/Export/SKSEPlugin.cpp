@@ -101,7 +101,7 @@ static void MessageEventCallback(SKSE::MessagingInterface::Message* a_msg)
 		REX::INFO("Startup finished, enjoy your game!"sv);
 		SECTION_SEPARATOR;
 		break;
-	case SKSE::MessagingInterface::kPreLoadGame:
+	case SKSE::MessagingInterface::kPostLoadGame:
 		if (Settings::General::repeat_every_load.GetValue()) {
 			REX::INFO("Checking Lists on load..."sv);
 			if (!process_leveled_lists()) {
