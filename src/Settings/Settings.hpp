@@ -21,8 +21,7 @@ namespace Settings
     namespace General
     {
         inline REX::TIniSetting warn{"General", "bWarn", false};
-        inline REX::TIniSetting sanitize{"General", "bSanitize", true};
         inline REX::TIniSetting dynamic_guard{"General", "bDynamicCircularListGuard", true};
-        inline REX::TIniSetting sanitize_existing{"General", "bCheckForExistingCircular", true};
+        inline REX::TIniSetting audit_lists{"General", "bCheckLists", true};
     }
 }

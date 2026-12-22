@@ -1,3 +1,4 @@
+#include "Common/FormUtils.hpp"
 #include "Hooks/Hooks.hpp"
 #include "Settings/Settings.hpp"
 #include "Validation/Validation.hpp"
@@ -11,6 +12,98 @@ static void ReportAndFail(const std::string reason) {
             Plugin::NAME
         )
     );
+}
+
+template <typename T> requires Validation::is_leveled_list<T>
+[[nodiscard]]
+static bool process_list(const T* ll) {
+	assert(ll);
+	bool circular = false;
+	const auto& entries = ll->entries;
+	for (const auto& entry : entries) {
+		const auto* form = entry.form;
+		if (!Validation::legal_addition<T>(ll, form)) {
+			REX::WARN("    >Found circular leveled list:"sv);
+			REX::WARN("      - {} -> {}"sv, 
+				FormUtils::get_form_name(ll),
+				FormUtils::get_form_name(form)
+			);
+			circular = true;
+		}
+	}
+	return circular;
+}
+
+template <typename T> requires Validation::is_leveled_list<T>
+[[nodiscard]]
+static bool process_list_array(const RE::BSTArray<T*, RE::BSTArrayHeapAllocator>& array) {
+	std::string identifier{};
+	if constexpr (Validation::fundamentally_same<T, RE::TESLevItem>) {
+		identifier = "Leveled Items";
+	}
+	else if constexpr (Validation::fundamentally_same<T, RE::TESLevSpell>) {
+		identifier = "Leveled Spells";
+	}
+	else {
+		identifier = "Leveled Characters";
+	}
+
+	if (array.empty()) {
+		REX::INFO("  - Found no {}. This is not normal."sv, identifier);
+		return true;
+	}
+
+	REX::INFO("  - Checking {} {}..."sv, array.size(), identifier);
+	bool any_circular = false;
+	bool any_over_limit = false;
+	for (const auto* ll : array) {
+		if (!ll) {
+			continue;
+		}
+
+		const auto size = ll->entries.size();
+		if (size > 255u) {
+			REX::WARN("    >Found list {} with over 255 entries ({})"sv, 
+				FormUtils::get_form_name<T>(ll), size
+			);
+			any_over_limit = true;
+		}
+		any_circular |= process_list<T>(ll);
+	}
+	return !any_circular && !any_over_limit;
+}
+
+static bool process_leveled_lists() {
+	REX::INFO("Verifying existing Leveled Lists..."sv);
+	auto* dh = RE::TESDataHandler::GetSingleton();
+	if (!dh) {
+		REX::ERROR("  - Failed to get the game's Data Handler."sv);
+		return false;
+	}
+
+	const auto& levItems = dh->GetFormArray<RE::TESLevItem>();
+	const auto& levSpells = dh->GetFormArray<RE::TESLevSpell>();
+	const auto& levCharacters = dh->GetFormArray<RE::TESLevCharacter>();
+
+	bool success = process_list_array(levItems);
+	success &= process_list_array(levSpells);
+	success &= process_list_array(levCharacters);
+	return success;
+}
+
+static void MessageEventCallback(SKSE::MessagingInterface::Message* a_msg)
+{
+	switch (a_msg->type) {
+	case SKSE::MessagingInterface::kDataLoaded:
+		if (Settings::General::audit_lists.GetValue() && !process_leveled_lists()) {
+			ReportAndFail("Found one or more circular leveled list");
+		}
+		REX::INFO("Startup finished, enjoy your game!"sv);
+		SECTION_SEPARATOR;
+		break;
+	default:
+		break;
+	}
 }
 
 extern "C" DLLEXPORT constinit auto SKSEPlugin_Version = []()
@@ -80,6 +173,16 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse) {
 	if (!Validation::PrepareSerialization()) {
 		ReportAndFail("Failed to prepare serialization");
 	}
+	SECTION_SEPARATOR;
+
+	if (!Settings::General::audit_lists.GetValue()) {
+		REX::INFO("Startup finished, enjoy your game!"sv);
+		SECTION_SEPARATOR;
+		return true;
+	}
+
+	const auto messaging = SKSE::GetMessagingInterface();
+	messaging->RegisterListener(&MessageEventCallback);
 
 	return true;
 }
