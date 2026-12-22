@@ -7,7 +7,7 @@ namespace Hooks {
     struct LeveledItemPatch {
         [[nodiscard]] static bool Install();
 
-        static void AddForm(RE::TESLevItem* leveledList,
+        static void AddForm(RE::TESLeveledList* leveledList,
             RE::TESBoundObject* listAsBound,
             unsigned short level,
             unsigned long long count,
@@ -19,7 +19,7 @@ namespace Hooks {
     struct LeveledActorPatch {
         [[nodiscard]] static bool Install();
 
-        static void AddForm(RE::TESLevCharacter* leveledList,
+        static void AddForm(RE::TESLeveledList* leveledList,
             RE::TESBoundObject* listAsBound,
             unsigned short level,
             unsigned long long count,
@@ -31,7 +31,7 @@ namespace Hooks {
     struct LeveledSpellPatch {
         [[nodiscard]] static bool Install();
 
-        static void AddForm(RE::TESLevSpell* leveledList,
+        static void AddForm(RE::TESLeveledList* leveledList,
             RE::TESBoundObject* listAsBound,
             unsigned short level,
             unsigned long long count,

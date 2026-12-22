@@ -85,7 +85,7 @@ namespace Hooks {
         return true;
     }
 
-    void LeveledItemPatch::AddForm(RE::TESLevItem* leveledList, 
+    void LeveledItemPatch::AddForm(RE::TESLeveledList* leveledList, 
         RE::TESBoundObject* listAsBound, 
         unsigned short level, 
         unsigned long long count, 
@@ -110,7 +110,7 @@ namespace Hooks {
         return true;
     }
 
-    void LeveledActorPatch::AddForm(RE::TESLevCharacter* leveledList, 
+    void LeveledActorPatch::AddForm(RE::TESLeveledList* leveledList, 
         RE::TESBoundObject* listAsBound, 
         unsigned short level, 
         unsigned long long count, 
@@ -135,7 +135,7 @@ namespace Hooks {
         return true;
     }
 
-    void LeveledSpellPatch::AddForm(RE::TESLevSpell* leveledList, 
+    void LeveledSpellPatch::AddForm(RE::TESLeveledList* leveledList, 
         RE::TESBoundObject* listAsBound, 
         unsigned short level, 
         unsigned long long count, 
