@@ -61,8 +61,8 @@ namespace {
         }
 
         if (dynamic_guard) {
-            const bool circular = Validation::legal_addition<T>(ll, form);
-            if (circular) {
+            const bool legal = Validation::legal_addition<T>(ll, form);
+            if (!legal) {
                 log_circular(form, ll);
                 return false;
             }
