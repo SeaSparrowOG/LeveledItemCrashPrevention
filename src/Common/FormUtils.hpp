@@ -340,13 +340,13 @@ namespace FormUtils
             edid = clib_util::editorID::get_editorID(form);
         }
         else {
-            edid = "<No EditorID>";
+            edid = "<EditorID requires PO3 Tweaks>";
         }
 
         return fmt::format("{}: {} - {}", 
             source,
             edid,
-            name);
+            name.empty() ? "<No Name>" : name);
     }
 }
 
