@@ -23,5 +23,6 @@ namespace Settings
         inline REX::TIniSetting warn{"General", "bWarn", false};
         inline REX::TIniSetting dynamic_guard{"General", "bDynamicCircularListGuard", true};
         inline REX::TIniSetting audit_lists{"General", "bCheckLists", true};
+        inline REX::TIniSetting repeat_every_load{"General", "bRepeatEveryLoad", false};
     }
 }
