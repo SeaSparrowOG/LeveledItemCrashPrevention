@@ -1,12 +1,12 @@
 #pragma once
 
 namespace Settings
-{
+{    
     [[nodiscard]]
     inline bool Initialize() {
-        std::string base = fmt::format("{}.ini", Plugin::NAME);
-        std::string custom = fmt::format("{}_Custom.ini", Plugin::NAME);
-
+        REX::INFO("Initializing INI Settings..."sv);
+        std::string base = fmt::format(R"(.\Data\SKSE\Plugins\{}.ini)", Plugin::NAME);
+        std::string custom = fmt::format(R"(.\Data\SKSE\Plugins\{}_Custom.ini)", Plugin::NAME);
         auto* store = REX::FIniSettingStore::GetSingleton();
         if (!store) {
             REX::CRITICAL("  >Failed to get internal INI store!"sv);
@@ -14,6 +14,7 @@ namespace Settings
         }
 
         store->Init(base.data(), custom.data());
+        store->Load();
         return true;
     }
 
